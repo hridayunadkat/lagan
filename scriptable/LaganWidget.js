@@ -5,6 +5,7 @@ const SUPABASE_URL = "https://fmdqywvgdswboxvmtnti.supabase.co"
 const SUPABASE_KEY = "sb_publishable_481pX4LZN2UOR6YIhp2AmQ_p3_t4y2_"
 const REFRESH_TOKEN_KEY = "lagan.supabase.refreshToken"
 const APP_URL = "https://lagan-hriday.vercel.app"
+const APP_TIME_ZONE = "America/New_York"
 
 const COLORS = {
   background: new Color("#0b0d0e"),
@@ -98,21 +99,64 @@ async function loadLaganData(session) {
 }
 
 function dateKey(date = new Date()) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${year}-${month}-${day}`
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date)
+  const value = (type) => parts.find((part) => part.type === type)?.value
+  return `${value("year")}-${value("month")}-${value("day")}`
 }
 
 function fromDateKey(key) {
   const [year, month, day] = key.split("-").map(Number)
-  return new Date(year, month - 1, day)
+  return new Date(Date.UTC(year, month - 1, day, 12))
 }
 
 function shiftDate(key, amount) {
   const date = fromDateKey(key)
-  date.setDate(date.getDate() + amount)
-  return dateKey(date)
+  date.setUTCDate(date.getUTCDate() + amount)
+  return [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, "0"),
+    String(date.getUTCDate()).padStart(2, "0"),
+  ].join("-")
+}
+
+function easternDateTimeParts(date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date)
+  return Object.fromEntries(
+    parts
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, Number(part.value)]),
+  )
+}
+
+function nextEasternMidnight(now = new Date()) {
+  const [year, month, day] = shiftDate(dateKey(now), 1).split("-").map(Number)
+  const desired = Date.UTC(year, month - 1, day, 0, 1)
+  let candidate = new Date(Date.UTC(year, month - 1, day, 5, 1))
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = easternDateTimeParts(candidate)
+    const displayed = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
+    candidate = new Date(candidate.getTime() + desired - displayed)
+  }
+  return candidate
+}
+
+function nextWidgetRefreshDate(now = new Date()) {
+  const regularRefresh = now.getTime() + 20 * 60 * 1000
+  const midnightRefresh = nextEasternMidnight(now).getTime()
+  return new Date(Math.min(regularRefresh, midnightRefresh))
 }
 
 function versionOn(habit, day) {
@@ -124,7 +168,7 @@ function versionOn(habit, day) {
 function isScheduled(habit, day) {
   if (day < habit.createdDate || (habit.archivedDate && day >= habit.archivedDate)) return false
   const version = versionOn(habit, day)
-  return Boolean(version && version.weekdays.includes(fromDateKey(day).getDay()))
+  return Boolean(version && version.weekdays.includes(fromDateKey(day).getUTCDay()))
 }
 
 function completionRatio(data, habit, day) {
@@ -197,7 +241,7 @@ function categoryScore(data, category, today = dateKey()) {
       if (firstCategoryVersion && firstCategoryVersion.effectiveDate > days[0]) {
         for (const day of days) {
           if (day >= firstCategoryVersion.effectiveDate) break
-          if (firstCategoryVersion.weekdays.includes(fromDateKey(day).getDay())) habitScheduled += 1
+          if (firstCategoryVersion.weekdays.includes(fromDateKey(day).getUTCDay())) habitScheduled += 1
         }
       }
       scheduled += habitScheduled
@@ -376,7 +420,7 @@ function createSmallWidget(data) {
   widget.backgroundColor = COLORS.background
   widget.setPadding(9, 10, 7, 10)
   widget.url = APP_URL
-  widget.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000)
+  widget.refreshAfterDate = nextWidgetRefreshDate()
 
   const header = widget.addStack()
   header.centerAlignContent()
@@ -405,7 +449,7 @@ function createWidget(data) {
   widget.backgroundColor = COLORS.background
   widget.setPadding(14, 14, 14, 14)
   widget.url = APP_URL
-  widget.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000)
+  widget.refreshAfterDate = nextWidgetRefreshDate()
 
   addHeader(widget, streak)
   widget.addSpacer(isSmall ? 10 : 8)
@@ -461,7 +505,7 @@ function createAccessoryWidget(data, family) {
   const overall = Math.round(scores.reduce((sum, score) => sum + score, 0) / CATEGORIES.length)
   const widget = new ListWidget()
   widget.url = APP_URL
-  widget.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000)
+  widget.refreshAfterDate = nextWidgetRefreshDate()
 
   if (family === "accessoryInline") {
     const text = widget.addText(`🔥 ${streak} days · Overall ${overall}`)
@@ -531,7 +575,7 @@ function createErrorWidget(message, family) {
   if (!isAccessory) text.textColor = COLORS.text
   text.lineLimit = isAccessory ? 2 : 4
   widget.url = APP_URL
-  widget.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000)
+  widget.refreshAfterDate = nextWidgetRefreshDate()
   return widget
 }
 

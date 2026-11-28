@@ -1,21 +1,32 @@
 import { CATEGORIES, type AppData, type Category, type Habit, type HabitVersion } from './types'
 
+export const APP_TIME_ZONE = 'America/New_York'
+
 export const dateKey = (date = new Date()) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: APP_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value
+  return `${value('year')}-${value('month')}-${value('day')}`
 }
 
 export const fromDateKey = (key: string) => {
   const [year, month, day] = key.split('-').map(Number)
-  return new Date(year, month - 1, day)
+  return new Date(Date.UTC(year, month - 1, day, 12))
 }
 
 export const shiftDate = (key: string, amount: number) => {
   const date = fromDateKey(key)
-  date.setDate(date.getDate() + amount)
-  return dateKey(date)
+  date.setUTCDate(date.getUTCDate() + amount)
+  return [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    String(date.getUTCDate()).padStart(2, '0'),
+  ].join('-')
 }
 
 export const dateRange = (start: string, end: string) => {
@@ -32,7 +43,7 @@ export const versionOn = (habit: Habit, day: string): HabitVersion | undefined =
 export const isScheduled = (habit: Habit, day: string) => {
   if (day < habit.createdDate || (habit.archivedDate && day >= habit.archivedDate)) return false
   const version = versionOn(habit, day)
-  return Boolean(version?.weekdays.includes(fromDateKey(day).getDay()))
+  return Boolean(version?.weekdays.includes(fromDateKey(day).getUTCDay()))
 }
 
 export const completionKey = (habitId: string, day: string) => `${habitId}:${day}`
@@ -66,7 +77,7 @@ export const scoreBreakdownFor = (data: AppData, category: Category, today = dat
       if (firstCategoryVersion && firstCategoryVersion.effectiveDate > days[0]) {
         for (const day of days) {
           if (day >= firstCategoryVersion.effectiveDate) break
-          if (firstCategoryVersion.weekdays.includes(fromDateKey(day).getDay())) habitScheduled += 1
+          if (firstCategoryVersion.weekdays.includes(fromDateKey(day).getUTCDay())) habitScheduled += 1
         }
       }
       scheduled += habitScheduled

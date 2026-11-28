@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completionKey, scoresFor, streaksFor, xpFor } from './scoring'
+import { completionKey, dateKey, scoresFor, shiftDate, streaksFor, xpFor } from './scoring'
 import type { AppData, Habit } from './types'
 
 const today = '2026-11-26'
@@ -29,6 +29,16 @@ const data = (habits = [habit()]): AppData => ({
 })
 
 describe('LAGAN scoring', () => {
+  it('changes the app day at Eastern midnight', () => {
+    expect(dateKey(new Date('2026-11-27T04:59:59Z'))).toBe('2026-11-26')
+    expect(dateKey(new Date('2026-11-27T05:00:00Z'))).toBe('2026-11-27')
+  })
+
+  it('shifts calendar dates independently of the device time zone', () => {
+    expect(shiftDate('2026-03-08', 1)).toBe('2026-03-09')
+    expect(shiftDate('2026-12-31', 1)).toBe('2027-01-01')
+  })
+
   it('counts numeric progress proportionally and only after creation', () => {
     const state = data()
     state.completions[completionKey('habit-1', today)] = { value: 10, updatedAt: '' }

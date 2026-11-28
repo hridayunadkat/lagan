@@ -17,7 +17,7 @@ import {
   type HabitDraft,
 } from './lib/habits'
 import {
-  completionKey, completionRatio, dailyRatio, dateKey, dateRange, habitStreak, isScheduled,
+  APP_TIME_ZONE, completionKey, completionRatio, dailyRatio, dateKey, dateRange, habitStreak, isScheduled,
   overallScore, scoreBreakdownFor, scoresFor, shiftDate, streaksFor, totalCompletions, versionOn, xpFor,
 } from './lib/scoring'
 import { normalizeAppData, useLevelStore } from './lib/store'
@@ -157,8 +157,9 @@ function TodayScreen({ data, setData, goHabits }: { data: AppData; setData: (upd
   const ratio = habits.length ? habits.reduce((sum, habit) => sum + completionRatio(data, habit, today), 0) / habits.length : 0
   const streaks = streaksFor(data)
   const [adding, setAdding] = useState(false)
-  const dateLabel = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(now)
-  const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening'
+  const dateLabel = new Intl.DateTimeFormat(undefined, { timeZone: APP_TIME_ZONE, weekday: 'long', month: 'long', day: 'numeric' }).format(now)
+  const easternHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: APP_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }).format(now))
+  const greeting = easternHour < 12 ? 'Good morning' : easternHour < 18 ? 'Good afternoon' : 'Good evening'
   const updateHabit = (habit: Habit, value: number) => setData((current) => {
     const actionDay = dateKey()
     const key = completionKey(habit.id, actionDay), completions = { ...current.completions }
@@ -171,7 +172,7 @@ function TodayScreen({ data, setData, goHabits }: { data: AppData; setData: (upd
     setAdding(false)
   }
   return <div className="screen">
-    <section className="today-heading"><div><p className="date-label">{dateLabel.toUpperCase()}</p><h1>{greeting}{data.name ? `, ${data.name}` : ''}.</h1><p>Keep the momentum alive.</p></div><div className="streak-pill"><Flame size={17} fill="currentColor" /><strong>{streaks.current}</strong></div></section>
+    <section className="today-heading"><div><p className="date-label">{dateLabel.toUpperCase()}</p><h1>{greeting}{data.name ? `, ${data.name}` : ''}.</h1><p>Keep the momentum alive.</p></div><div className="streak-pill" aria-label={`Current streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'}`}><Flame size={19} fill="currentColor" /><span><small>CURRENT STREAK</small><strong>{streaks.current} {streaks.current === 1 ? 'day' : 'days'}</strong></span></div></section>
     <section className="daily-card compact"><div className="daily-progress-line"><span className="eyebrow">TODAY</span><span>{habits.filter((habit) => completionRatio(data, habit, today) >= 1).length} / {habits.length} habits</span><strong>{Math.round(ratio * 100)}%</strong></div><div className="completion-track"><span style={{ width: `${ratio * 100}%` }} /></div></section>
     <div className="section-title"><div><h2>Daily habits</h2><span>{habits.length} scheduled</span></div><button className="icon-button accent" onClick={() => setAdding(true)} aria-label="Quick add habit"><Plus size={20} /></button></div>
     {habits.length === 0 ? <EmptyState icon={<CalendarDays />} title="Your day is wide open" body="Add a habit to start building your character." action="Add a habit" onAction={() => setAdding(true)} /> : <div className="habit-list">{habits.map((habit) => {
@@ -223,8 +224,9 @@ function HabitsScreen({ data, setData }: { data: AppData; setData: (updater: (da
   </div>
 }
 
-function HistoryScreen({ data }: { data: AppData }) {
+function HistoryScreen({ data, setData }: { data: AppData; setData: (updater: (data: AppData) => AppData) => void }) {
   const streaks = streaksFor(data)
+  const [editingDay, setEditingDay] = useState<string | null>(null)
   const week = dateRange(shiftDate(dateKey(), -6), dateKey())
   const activity = dateRange(shiftDate(dateKey(), -34), dateKey())
   const weeklyScores = Array.from({ length: 8 }, (_, index) => {
@@ -235,14 +237,43 @@ function HistoryScreen({ data }: { data: AppData }) {
   return <div className="screen history-screen">
     <section className="page-heading"><p className="eyebrow">YOUR TIMELINE</p><h1>History</h1><p>Compare the character you’re building.</p></section>
     <section className="stats-row"><div><Flame /><strong>{streaks.current}</strong><span>Current streak</span></div><div><Gauge /><strong>{streaks.longest}</strong><span>Longest streak</span></div><div><Check /><strong>{totalCompletions(data)}</strong><span>Completions</span></div></section>
-    <section className="chart-card"><div className="card-title"><div><h2>Weekly completion</h2><span>Last 7 days</span></div><BarChart3 size={19} /></div><div className="weekly-chart">{week.map((day) => { const ratio = dailyRatio(data, day); return <div key={day}><span className="bar-value">{ratio === null ? '—' : `${Math.round(ratio * 100)}`}</span><div className="bar-track"><span style={{ height: `${Math.max(3, (ratio ?? 0) * 100)}%` }} /></div><small>{new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }).format(new Date(`${day}T12:00:00`))}</small></div> })}</div></section>
-    <section className="chart-card"><div className="card-title"><div><h2>Activity</h2><span>Last 5 weeks</span></div><CalendarDays size={19} /></div><div className="activity-grid">{activity.map((day) => { const ratio = dailyRatio(data, day); return <div key={day} title={`${day}${ratio === null ? ': rest day' : `: ${Math.round(ratio * 100)}%`}`} className={ratio === null ? 'rest' : ratio >= 1 ? 'a4' : ratio >= .66 ? 'a3' : ratio > 0 ? 'a2' : 'a1'} /> })}</div></section>
+    <section className="chart-card"><div className="card-title"><div><h2>Weekly completion</h2><span>Tap a day to edit it</span></div><BarChart3 size={19} /></div><div className="weekly-chart">{week.map((day) => { const ratio = dailyRatio(data, day); return <button type="button" key={day} onClick={() => setEditingDay(day)} aria-label={`Edit ${day}`}><span className="bar-value">{ratio === null ? '—' : `${Math.round(ratio * 100)}`}</span><span className="bar-track"><span style={{ height: `${Math.max(3, (ratio ?? 0) * 100)}%` }} /></span><small>{new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }).format(new Date(`${day}T12:00:00`))}</small></button> })}</div></section>
+    <section className="chart-card"><div className="card-title"><div><h2>Activity</h2><span>Tap any day from the last 5 weeks</span></div><CalendarDays size={19} /></div><div className="activity-grid">{activity.map((day) => { const ratio = dailyRatio(data, day); return <button type="button" key={day} onClick={() => setEditingDay(day)} aria-label={`Edit ${day}`} title={`${day}${ratio === null ? ': rest day' : `: ${Math.round(ratio * 100)}%`}`} className={ratio === null ? 'rest' : ratio >= 1 ? 'a4' : ratio >= .66 ? 'a3' : ratio > 0 ? 'a2' : 'a1'} /> })}</div></section>
     <section className="history-weeks"><div className="section-title"><div><h2>Weekly scores</h2><span>Last 8 weeks</span></div></div><div className="weekly-score-list">{weeklyScores.map((item, index) => {
       const previous = weeklyScores[index + 1]
       const change = previous ? item.overall - previous.overall : 0
       return <article className="weekly-score-card" key={item.end}><div className="week-score-heading"><span><strong>{index === 0 ? 'This week' : `${index} week${index === 1 ? '' : 's'} ago`}</strong><small>{new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(`${item.start}T12:00:00`))} – {new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(`${item.end}T12:00:00`))}</small></span><span className="week-overall"><strong>{item.overall}</strong>{previous && <small className={change > 0 ? 'up' : change < 0 ? 'down' : ''}>{change > 0 ? '+' : ''}{change}</small>}</span></div><div className="week-attributes">{CATEGORIES.map((category) => <div key={category} title={`${category}: ${item.scores[category] ?? 'No data'}`}><span style={{ background: CATEGORY_META[category].color, width: `${item.scores[category] ?? 0}%` }} /></div>)}</div></article>
     })}</div></section>
+    {editingDay && <DayHistoryEditor data={data} day={editingDay} setData={setData} onClose={() => setEditingDay(null)} />}
   </div>
+}
+
+function DayHistoryEditor({ data, day, setData, onClose }: {
+  data: AppData
+  day: string
+  setData: (updater: (data: AppData) => AppData) => void
+  onClose: () => void
+}) {
+  const habits = data.habits.filter((habit) => isScheduled(habit, day))
+  const updateHabit = (habit: Habit, value: number) => setData((current) => {
+    const key = completionKey(habit.id, day)
+    const completions = { ...current.completions }
+    if (value <= 0) delete completions[key]
+    else completions[key] = { value, updatedAt: new Date().toISOString() }
+    return { ...current, completions }
+  })
+  const title = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${day}T12:00:00`))
+  return <Modal title={title} onClose={onClose}>
+    <p className="day-editor-copy">Edit what you completed on this day. Your scores and streaks update immediately.</p>
+    {habits.length === 0 ? <div className="day-editor-empty"><CalendarDays size={21} /><strong>No habits scheduled</strong><span>This was a rest day.</span></div> : <div className="habit-list day-editor-list">{habits.map((habit) => {
+      const version = versionOn(habit, day)!
+      const value = data.completions[completionKey(habit.id, day)]?.value ?? 0
+      const complete = value >= version.target
+      const step = Math.max(1, Math.round(version.target / 4))
+      return <article key={habit.id} className={`habit-row ${complete ? 'complete' : ''}`}><CategoryIcon category={version.category} /><div className="habit-main"><strong>{version.name}</strong><span>{version.kind === 'numeric' ? `${value} / ${version.target} ${version.unit}` : complete ? 'Completed' : 'Not completed'}</span></div>{version.kind === 'numeric' && <div className="numeric-control"><button onClick={() => updateHabit(habit, Math.max(0, value - step))} aria-label={`Decrease ${version.name}`}><Minus size={15} /></button><span>{value}</span><button onClick={() => updateHabit(habit, Math.min(version.target, value + step))} aria-label={`Increase ${version.name}`}><Plus size={15} /></button></div>}<button className={`complete-button ${complete ? 'done' : ''}`} onClick={() => updateHabit(habit, complete ? 0 : version.target)} aria-label={complete ? `Undo ${version.name}` : `Complete ${version.name}`}><Check size={19} /></button></article>
+    })}</div>}
+    <button className="button primary full" onClick={onClose}>Done</button>
+  </Modal>
 }
 
 function HabitHistory({ data, habit, onClose, onEdit, onDelete }: {
@@ -259,9 +290,10 @@ function HabitHistory({ data, habit, onClose, onEdit, onDelete }: {
 
 function ProgressScreen({ data }: { data: AppData }) {
   const scores = scoresFor(data)
+  const streaks = streaksFor(data)
   const [detail, setDetail] = useState<Category | null>(null)
   return <div className="screen progress-screen">
-    <section className="page-heading"><p className="eyebrow">CHARACTER STATS</p><h1>Your progress</h1><p>Built from your last 7 days.</p></section>
+    <section className="page-heading progress-page-heading"><div><p className="eyebrow">CHARACTER STATS</p><h1>Your progress</h1><p>Built from your last 7 days.</p></div><div className="streak-pill" aria-label={`Current streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'}`}><Flame size={19} fill="currentColor" /><span><small>CURRENT STREAK</small><strong>{streaks.current} {streaks.current === 1 ? 'day' : 'days'}</strong></span></div></section>
     <section className="radar-card"><div className="card-noise" /><RadarChart scores={scores} /></section>
     <div className="score-grid">{CATEGORIES.map((category) => <button key={category} className="score-card" style={{ '--category': CATEGORY_META[category].color, '--soft': CATEGORY_META[category].soft } as CSSProperties} onClick={() => setDetail(category)}><CategoryIcon category={category} size={19} /><span className="score-value">{scores[category] ?? '—'}</span><span className="score-label">{category}</span><small>{scores[category] === null ? 'No data' : 'Last 7 days'}</small><ChevronRight size={15} /></button>)}</div>
     {detail && <AttributeDetail data={data} category={detail} score={scores[detail]} onClose={() => setDetail(null)} />}
@@ -366,5 +398,5 @@ export default function LevelApp() {
   if (loading || loadingAccountData) return <div className="auth-loading"><div className="brand-mark"><img src="/lagan-icon-192.png" alt="LAGAN" /></div><span>Loading your character…</span></div>
   if (!session && mode !== 'demo') return <AuthScreen onDemo={refreshDemo} />
   if (!data.onboarded && mode === 'real') return <Onboarding onFinish={setData} onDemo={refreshDemo} />
-  return <div className="app-shell"><Header data={data} mode={mode} /><div className="ambient-orb" style={{ opacity: Math.max(.12, overallScore(scores) / 250) }} /><main>{tab === 'home' && <ProgressScreen data={data} />}{tab === 'today' && <TodayScreen data={data} setData={setData} goHabits={() => setTab('habits')} />}{tab === 'history' && <HistoryScreen data={data} />}{tab === 'habits' && <HabitsScreen data={data} setData={setData} />}{tab === 'settings' && <SettingsScreen data={data} setData={setData} mode={mode} onDemo={refreshDemo} onFresh={resetReal} onImport={importData} goHabits={() => setTab('habits')} accountEmail={session?.user.email} username={username} syncState={syncState} onSignOut={signOut} />}</main><BottomNav tab={tab} setTab={setTab} /></div>
+  return <div className="app-shell"><Header data={data} mode={mode} /><div className="ambient-orb" style={{ opacity: Math.max(.12, overallScore(scores) / 250) }} /><main>{tab === 'home' && <ProgressScreen data={data} />}{tab === 'today' && <TodayScreen data={data} setData={setData} goHabits={() => setTab('habits')} />}{tab === 'history' && <HistoryScreen data={data} setData={setData} />}{tab === 'habits' && <HabitsScreen data={data} setData={setData} />}{tab === 'settings' && <SettingsScreen data={data} setData={setData} mode={mode} onDemo={refreshDemo} onFresh={resetReal} onImport={importData} goHabits={() => setTab('habits')} accountEmail={session?.user.email} username={username} syncState={syncState} onSignOut={signOut} />}</main><BottomNav tab={tab} setTab={setTab} /></div>
 }

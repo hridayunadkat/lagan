@@ -1,0 +1,13 @@
+---
+description: Deploy completed, verified repository changes to Vercel production
+alwaysApply: true
+---
+
+# Automatic Production Deployment
+
+- The user has authorized deploying this repository whenever requested code changes are completed.
+- After verifying changes with the relevant tests, lint, and/or build, deploy the linked Vercel project to production without asking again.
+- Do not deploy incomplete, speculative, failing, or unverified changes.
+- Do not deploy when the user explicitly asks to keep changes local or says not to deploy.
+- Continue to obtain any separately required approval before database schema, production data, infrastructure, credential, or destructive changes.
+- Report the deployment result and production URL.
