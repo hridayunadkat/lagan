@@ -48,6 +48,22 @@ describe('widgetSummary', () => {
       habits: [],
     })
   })
+
+  it('counts 80 percent days toward the widget streak', () => {
+    const eightyPercentHabit = {
+      ...habit,
+      versions: [{ ...habit.versions[0], target: 10 }],
+    }
+    const data = {
+      habits: [eightyPercentHabit],
+      completions: {
+        'exercise:2026-11-25': { value: 8 },
+        'exercise:2026-11-26': { value: 8 },
+      },
+    }
+
+    expect(widgetSummary(data, '2026-11-26').streak).toBe(2)
+  })
 })
 
 describe('dateKeyInTimeZone', () => {

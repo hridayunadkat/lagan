@@ -261,6 +261,7 @@ h2 { font-size: 17px; letter-spacing: -.35px; }
 .demo-panel button { padding: 7px 9px; border: 1px solid #60507c; border-radius: 8px; background: #211a2d; color: #d8c6ff; font-size: 8px; cursor: pointer; }
 .about { padding: 17px 0 10px; display: flex; flex-direction: column; align-items: center; color: #686e75; font-size: 8px; }
 .about strong { margin-top: 7px; color: #9fa4aa; font-size: 10px; letter-spacing: 1px; }.about span { margin-top: 3px; }.about p { margin-top: 9px; }
+.app-last-updated { display: block; padding: 0 0 14px; color: #555b62; font-size: 8px; text-align: center; }
 
 .account-row { min-height: 72px; padding: 12px 13px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #25282b; }
 .account-avatar { width: 38px; height: 38px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid rgba(184,255,90,.35); border-radius: 12px; background: rgba(184,255,90,.09); color: var(--lime); font-size: 14px; font-weight: 800; }

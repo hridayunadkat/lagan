@@ -75,6 +75,19 @@ describe('LAGAN scoring', () => {
     expect(streaksFor(state, today).current).toBe(3)
   })
 
+  it('counts days at 80 percent progress toward the daily streak', () => {
+    const state = data()
+    state.completions[completionKey('habit-1', '2026-11-25')] = { value: 16, updatedAt: '' }
+    state.completions[completionKey('habit-1', today)] = { value: 16, updatedAt: '' }
+    expect(streaksFor(state, today).current).toBe(2)
+  })
+
+  it('does not count a day below 80 percent toward the daily streak', () => {
+    const state = data()
+    state.completions[completionKey('habit-1', today)] = { value: 15.9, updatedAt: '' }
+    expect(streaksFor(state, today).current).toBe(0)
+  })
+
   it('uses the historical version for earlier dates', () => {
     const changed = habit({
       versions: [

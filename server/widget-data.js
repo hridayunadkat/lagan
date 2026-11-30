@@ -1,4 +1,5 @@
 const dateParts = (key) => key.split('-').map(Number)
+const DAILY_STREAK_THRESHOLD = 0.8
 
 export const dateKeyInTimeZone = (timeZone, date = new Date()) => {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -52,7 +53,8 @@ const currentStreak = (data, today) => {
   for (let day = firstDate; day <= today; day = shiftDate(day, 1)) {
     const scheduled = data.habits.filter((habit) => isScheduled(habit, day))
     if (!scheduled.length) continue
-    const complete = scheduled.every((habit) => completionRatio(data, habit, day) >= 1)
+    const progress = scheduled.reduce((sum, habit) => sum + completionRatio(data, habit, day), 0) / scheduled.length
+    const complete = progress >= DAILY_STREAK_THRESHOLD
     if (complete) streak += 1
     else if (day !== today) streak = 0
   }

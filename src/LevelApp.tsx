@@ -30,6 +30,25 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const FULL_WEEK = [0, 1, 2, 3, 4, 5, 6]
 const V3_DEFAULT_NAMES = new Set(['Floss', 'Peace of mind'])
 
+function useEasternToday() {
+  const [today, setToday] = useState(() => dateKey())
+  useEffect(() => {
+    const refresh = () => setToday(dateKey())
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    const interval = window.setInterval(refresh, 60_000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [])
+  return today
+}
+
 const CATEGORY_ICONS: Record<Category, typeof Dumbbell> = {
   Physical: Dumbbell, Social: UsersRound, Discipline: Pencil,
   Mental: Brain, Finance: CircleDollarSign, Health: HeartPulse,
@@ -155,7 +174,7 @@ function TodayScreen({ data, setData, goHabits }: { data: AppData; setData: (upd
   const today = dateKey(now)
   const habits = data.habits.filter((habit) => isScheduled(habit, today))
   const ratio = habits.length ? habits.reduce((sum, habit) => sum + completionRatio(data, habit, today), 0) / habits.length : 0
-  const streaks = streaksFor(data)
+  const streaks = streaksFor(data, today)
   const [adding, setAdding] = useState(false)
   const dateLabel = new Intl.DateTimeFormat(undefined, { timeZone: APP_TIME_ZONE, weekday: 'long', month: 'long', day: 'numeric' }).format(now)
   const easternHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: APP_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }).format(now))
@@ -225,12 +244,13 @@ function HabitsScreen({ data, setData }: { data: AppData; setData: (updater: (da
 }
 
 function HistoryScreen({ data, setData }: { data: AppData; setData: (updater: (data: AppData) => AppData) => void }) {
-  const streaks = streaksFor(data)
+  const today = useEasternToday()
+  const streaks = streaksFor(data, today)
   const [editingDay, setEditingDay] = useState<string | null>(null)
-  const week = dateRange(shiftDate(dateKey(), -6), dateKey())
-  const activity = dateRange(shiftDate(dateKey(), -34), dateKey())
+  const week = dateRange(shiftDate(today, -6), today)
+  const activity = dateRange(shiftDate(today, -34), today)
   const weeklyScores = Array.from({ length: 8 }, (_, index) => {
-    const end = shiftDate(dateKey(), index * -7)
+    const end = shiftDate(today, index * -7)
     const scores = scoresFor(data, end)
     return { end, start: shiftDate(end, -6), scores, overall: overallScore(scores) }
   })
@@ -289,8 +309,9 @@ function HabitHistory({ data, habit, onClose, onEdit, onDelete }: {
 }
 
 function ProgressScreen({ data }: { data: AppData }) {
-  const scores = scoresFor(data)
-  const streaks = streaksFor(data)
+  const today = useEasternToday()
+  const scores = scoresFor(data, today)
+  const streaks = streaksFor(data, today)
   const [detail, setDetail] = useState<Category | null>(null)
   return <div className="screen progress-screen">
     <section className="page-heading progress-page-heading"><div><p className="eyebrow">CHARACTER STATS</p><h1>Your progress</h1><p>Built from your last 7 days.</p></div><div className="streak-pill" aria-label={`Current streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'}`}><Flame size={19} fill="currentColor" /><span><small>CURRENT STREAK</small><strong>{streaks.current} {streaks.current === 1 ? 'day' : 'days'}</strong></span></div></section>
@@ -310,6 +331,7 @@ function AttributeDetail({ data, category, score, onClose }: { data: AppData; ca
 function SettingsScreen({ data, setData, mode, onDemo, onFresh, onImport, goHabits, accountEmail, username, syncState, onSignOut }: { data: AppData; setData: (updater: (data: AppData) => AppData) => void; mode: 'real' | 'demo'; onDemo: () => void; onFresh: () => void; onImport: (raw: string) => void; goHabits: () => void; accountEmail?: string; username: string; syncState: 'idle' | 'loading' | 'saved' | 'error'; onSignOut: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null), [name, setName] = useState(data.name)
   const [refreshing, setRefreshing] = useState(false)
+  const lastUpdated = new Intl.DateTimeFormat(undefined, { timeZone: APP_TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(import.meta.env.VITE_APP_BUILD_TIME))
   const exportData = () => { const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `lagan-backup-${dateKey()}.json`; link.click(); URL.revokeObjectURL(link.href) }
   const importFile = async (file?: File) => {
     if (!file) return
@@ -349,6 +371,7 @@ function SettingsScreen({ data, setData, mode, onDemo, onFresh, onImport, goHabi
     <section className="settings-group"><h2>Modes</h2><div className="settings-card"><button className="setting-row" onClick={onDemo}><Sparkles /><span><strong>Try demo</strong><small>Explore with believable sample history</small></span><ChevronRight /></button>{mode === 'demo' && <button className="setting-row" onClick={onFresh}><ArrowLeft /><span><strong>Return to real tracking</strong><small>Your real data is waiting</small></span><ChevronRight /></button>}</div></section>
     <section className="settings-group danger-zone"><h2>Danger zone</h2><button className="setting-row" onClick={reset}><RotateCcw /><span><strong>Reset all real data</strong><small>This cannot be undone</small></span><ChevronRight /></button></section>
     <div className="about"><div className="brand-small"><img src="/lagan-icon-192.png" alt="" /></div><strong>LAGAN</strong><span>Version 1.1 · Secure cloud sync</span><p>{accountEmail ? 'Your progress is synced to your account.' : 'Demo data stays on this device.'}</p></div>
+    <small className="app-last-updated">Last app update: {lastUpdated}</small>
   </div>
 }
 

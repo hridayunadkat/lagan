@@ -1,6 +1,7 @@
 import { CATEGORIES, type AppData, type Category, type Habit, type HabitVersion } from './types'
 
 export const APP_TIME_ZONE = 'America/New_York'
+export const DAILY_STREAK_THRESHOLD = 0.8
 
 export const dateKey = (date = new Date()) => {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -111,7 +112,8 @@ export const xpFor = (data: AppData) => {
 const dayComplete = (data: AppData, day: string) => {
   const scheduled = data.habits.filter((habit) => isScheduled(habit, day))
   if (!scheduled.length) return null
-  return scheduled.every((habit) => completionRatio(data, habit, day) >= 1)
+  const progress = scheduled.reduce((sum, habit) => sum + completionRatio(data, habit, day), 0) / scheduled.length
+  return progress >= DAILY_STREAK_THRESHOLD
 }
 
 export const streaksFor = (data: AppData, today = dateKey()) => {

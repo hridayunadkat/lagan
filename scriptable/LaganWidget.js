@@ -6,6 +6,7 @@ const SUPABASE_KEY = "sb_publishable_481pX4LZN2UOR6YIhp2AmQ_p3_t4y2_"
 const REFRESH_TOKEN_KEY = "lagan.supabase.refreshToken"
 const APP_URL = "https://lagan-hriday.vercel.app"
 const APP_TIME_ZONE = "America/New_York"
+const DAILY_STREAK_THRESHOLD = 0.8
 
 const COLORS = {
   background: new Color("#0b0d0e"),
@@ -201,7 +202,8 @@ function currentStreak(data, today = dateKey()) {
   for (let day = firstDate; day <= today; day = shiftDate(day, 1)) {
     const scheduled = data.habits.filter((habit) => isScheduled(habit, day))
     if (!scheduled.length) continue
-    const complete = scheduled.every((habit) => completionRatio(data, habit, day) >= 1)
+    const progress = scheduled.reduce((sum, habit) => sum + completionRatio(data, habit, day), 0) / scheduled.length
+    const complete = progress >= DAILY_STREAK_THRESHOLD
     if (complete) streak += 1
     else if (day !== today) streak = 0
   }
