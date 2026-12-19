@@ -68,8 +68,8 @@ describe('widgetSummary', () => {
 
 describe('dateKeyInTimeZone', () => {
   it('uses the configured local date', () => {
-    const instant = new Date('2026-11-27T01:00:00Z')
-    expect(dateKeyInTimeZone('America/New_York', instant)).toBe('2026-11-26')
+    const instant = new Date('2026-11-27T07:00:00Z')
+    expect(dateKeyInTimeZone('America/Los_Angeles', instant)).toBe('2026-11-26')
     expect(dateKeyInTimeZone('Asia/Kolkata', instant)).toBe('2026-11-27')
   })
 })

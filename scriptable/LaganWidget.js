@@ -5,7 +5,7 @@ const SUPABASE_URL = "https://fmdqywvgdswboxvmtnti.supabase.co"
 const SUPABASE_KEY = "sb_publishable_481pX4LZN2UOR6YIhp2AmQ_p3_t4y2_"
 const REFRESH_TOKEN_KEY = "lagan.supabase.refreshToken"
 const APP_URL = "https://lagan-hriday.vercel.app"
-const APP_TIME_ZONE = "America/New_York"
+const APP_TIME_ZONE = "America/Los_Angeles"
 const DAILY_STREAK_THRESHOLD = 0.8
 
 const COLORS = {
@@ -125,7 +125,7 @@ function shiftDate(key, amount) {
   ].join("-")
 }
 
-function easternDateTimeParts(date) {
+function appDateTimeParts(date) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: APP_TIME_ZONE,
     year: "numeric",
@@ -142,12 +142,12 @@ function easternDateTimeParts(date) {
   )
 }
 
-function nextEasternMidnight(now = new Date()) {
+function nextDailyReset(now = new Date()) {
   const [year, month, day] = shiftDate(dateKey(now), 1).split("-").map(Number)
   const desired = Date.UTC(year, month - 1, day, 0, 1)
-  let candidate = new Date(Date.UTC(year, month - 1, day, 5, 1))
+  let candidate = new Date(Date.UTC(year, month - 1, day, 8, 1))
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const parts = easternDateTimeParts(candidate)
+    const parts = appDateTimeParts(candidate)
     const displayed = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
     candidate = new Date(candidate.getTime() + desired - displayed)
   }
@@ -156,7 +156,7 @@ function nextEasternMidnight(now = new Date()) {
 
 function nextWidgetRefreshDate(now = new Date()) {
   const regularRefresh = now.getTime() + 20 * 60 * 1000
-  const midnightRefresh = nextEasternMidnight(now).getTime()
+  const midnightRefresh = nextDailyReset(now).getTime()
   return new Date(Math.min(regularRefresh, midnightRefresh))
 }
 

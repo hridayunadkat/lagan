@@ -35,7 +35,7 @@ export default async function handler(request, response) {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   const widgetToken = process.env.WIDGET_TOKEN
   const userId = process.env.WIDGET_USER_ID
-  const timeZone = process.env.WIDGET_TIME_ZONE || 'America/New_York'
+  const timeZone = 'America/Los_Angeles'
 
   if (!supabaseUrl || !serviceRoleKey || !widgetToken || !userId) {
     return sendError(response, 500, 'Widget endpoint is not configured')

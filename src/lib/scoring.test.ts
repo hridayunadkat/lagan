@@ -29,9 +29,9 @@ const data = (habits = [habit()]): AppData => ({
 })
 
 describe('LAGAN scoring', () => {
-  it('changes the app day at Eastern midnight', () => {
-    expect(dateKey(new Date('2026-11-27T04:59:59Z'))).toBe('2026-11-26')
-    expect(dateKey(new Date('2026-11-27T05:00:00Z'))).toBe('2026-11-27')
+  it('changes the app day at Pacific midnight', () => {
+    expect(dateKey(new Date('2026-11-27T07:59:59Z'))).toBe('2026-11-26')
+    expect(dateKey(new Date('2026-11-27T08:00:00Z'))).toBe('2026-11-27')
   })
 
   it('shifts calendar dates independently of the device time zone', () => {

@@ -12,8 +12,9 @@ SUPABASE_URL=https://fmdqywvgdswboxvmtnti.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<Supabase project service_role key>
 WIDGET_USER_ID=<the Supabase Auth user UUID>
 WIDGET_TOKEN=<a long random secret>
-WIDGET_TIME_ZONE=America/New_York
 ```
+
+LAGAN’s daily reset is fixed at midnight Pacific (3:00 AM Eastern).
 
 Generate the widget token with:
 

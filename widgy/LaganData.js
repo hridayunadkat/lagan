@@ -2,7 +2,7 @@
 // Change FIELD for each text layer: progress, count, streak, or habits.
 
 const ENDPOINT = "https://dawg-app.vercel.app/api/widget"
-const TOKEN = "PASTE_YOUR_WIDGET_TOKEN"
+const TOKEN = "af570c05b20f22bfe6b226bfb7044d9f32ef84733fda8af8d14805a1fdba981b"
 const FIELD = "progress"
 
 fetch(ENDPOINT, {

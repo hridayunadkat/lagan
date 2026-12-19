@@ -1,6 +1,6 @@
 import { CATEGORIES, type AppData, type Category, type Habit, type HabitVersion } from './types'
 
-export const APP_TIME_ZONE = 'America/New_York'
+export const APP_TIME_ZONE = 'America/Los_Angeles'
 export const DAILY_STREAK_THRESHOLD = 0.8
 
 export const dateKey = (date = new Date()) => {

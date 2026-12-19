@@ -30,7 +30,7 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const FULL_WEEK = [0, 1, 2, 3, 4, 5, 6]
 const V3_DEFAULT_NAMES = new Set(['Floss', 'Peace of mind'])
 
-function useEasternToday() {
+function useAppToday() {
   const [today, setToday] = useState(() => dateKey())
   useEffect(() => {
     const refresh = () => setToday(dateKey())
@@ -177,8 +177,8 @@ function TodayScreen({ data, setData, goHabits }: { data: AppData; setData: (upd
   const streaks = streaksFor(data, today)
   const [adding, setAdding] = useState(false)
   const dateLabel = new Intl.DateTimeFormat(undefined, { timeZone: APP_TIME_ZONE, weekday: 'long', month: 'long', day: 'numeric' }).format(now)
-  const easternHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: APP_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }).format(now))
-  const greeting = easternHour < 12 ? 'Good morning' : easternHour < 18 ? 'Good afternoon' : 'Good evening'
+  const appHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: APP_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }).format(now))
+  const greeting = appHour < 12 ? 'Good morning' : appHour < 18 ? 'Good afternoon' : 'Good evening'
   const updateHabit = (habit: Habit, value: number) => setData((current) => {
     const actionDay = dateKey()
     const key = completionKey(habit.id, actionDay), completions = { ...current.completions }
@@ -244,7 +244,7 @@ function HabitsScreen({ data, setData }: { data: AppData; setData: (updater: (da
 }
 
 function HistoryScreen({ data, setData }: { data: AppData; setData: (updater: (data: AppData) => AppData) => void }) {
-  const today = useEasternToday()
+  const today = useAppToday()
   const streaks = streaksFor(data, today)
   const [editingDay, setEditingDay] = useState<string | null>(null)
   const week = dateRange(shiftDate(today, -6), today)
@@ -309,7 +309,7 @@ function HabitHistory({ data, habit, onClose, onEdit, onDelete }: {
 }
 
 function ProgressScreen({ data }: { data: AppData }) {
-  const today = useEasternToday()
+  const today = useAppToday()
   const scores = scoresFor(data, today)
   const streaks = streaksFor(data, today)
   const [detail, setDetail] = useState<Category | null>(null)
