@@ -316,9 +316,45 @@ function ProgressScreen({ data }: { data: AppData }) {
   return <div className="screen progress-screen">
     <section className="page-heading progress-page-heading"><div><p className="eyebrow">CHARACTER STATS</p><h1>Your progress</h1><p>Built from your last 7 days.</p></div><div className="streak-pill" aria-label={`Current streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'}`}><Flame size={19} fill="currentColor" /><span><small>CURRENT STREAK</small><strong>{streaks.current} {streaks.current === 1 ? 'day' : 'days'}</strong></span></div></section>
     <section className="radar-card"><div className="card-noise" /><RadarChart scores={scores} /></section>
+    <PeaceOfMindLog data={data} today={today} />
     <div className="score-grid">{CATEGORIES.map((category) => <button key={category} className="score-card" style={{ '--category': CATEGORY_META[category].color, '--soft': CATEGORY_META[category].soft } as CSSProperties} onClick={() => setDetail(category)}><CategoryIcon category={category} size={19} /><span className="score-value">{scores[category] ?? '—'}</span><span className="score-label">{category}</span><small>{scores[category] === null ? 'No data' : 'Last 7 days'}</small><ChevronRight size={15} /></button>)}</div>
     {detail && <AttributeDetail data={data} category={detail} score={scores[detail]} onClose={() => setDetail(null)} />}
   </div>
+}
+
+function PeaceOfMindLog({ data, today }: { data: AppData; today: string }) {
+  const trackedName = 'peace of mind'
+  const matchingHabits = data.habits.filter((habit) =>
+    habit.versions.some((version) => version.name.trim().toLowerCase() === trackedName),
+  )
+  const statusFor = (day: string) => {
+    const scheduled = matchingHabits.filter((habit) =>
+      versionOn(habit, day)?.name.trim().toLowerCase() === trackedName && isScheduled(habit, day),
+    )
+    if (!scheduled.length) return 'inactive' as const
+    return scheduled.some((habit) => completionRatio(data, habit, day) >= 1) ? 'done' as const : 'missed' as const
+  }
+  const days = dateRange(shiftDate(today, -48), today)
+  let streak = 0
+  if (matchingHabits.length) {
+    const firstDay = matchingHabits.map((habit) => habit.createdDate).sort()[0]
+    for (let day = today; day >= firstDay; day = shiftDate(day, -1)) {
+      const status = statusFor(day)
+      if (status === 'inactive') continue
+      if (status === 'done') streak += 1
+      else if (day !== today) break
+    }
+  }
+  const formatDay = (day: string) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(`${day}T12:00:00`))
+  return <section className="peace-log-card">
+    <div className="peace-log-heading"><div><span className="eyebrow">49-DAY LOG</span><h2>Peace of mind</h2></div><div className="peace-streak"><Flame size={15} fill="currentColor" /><strong>{streak}</strong><span>day streak</span></div></div>
+    <div className="peace-grid" role="img" aria-label={`Peace of mind completion log for the last 49 days. Current streak: ${streak} days.`}>{days.map((day) => {
+      const status = statusFor(day)
+      const label = status === 'done' ? 'checked' : status === 'missed' ? 'not checked' : 'not active'
+      return <span key={day} className={`peace-dot ${status}`} title={`${formatDay(day)}: ${label}`} />
+    })}</div>
+    <div className="peace-log-footer"><span>{formatDay(days[0])}</span><div className="peace-legend"><span><i className="done" />Checked</span><span><i className="missed" />Missed</span></div><span>Today</span></div>
+  </section>
 }
 
 function AttributeDetail({ data, category, score, onClose }: { data: AppData; category: Category; score: number | null; onClose: () => void }) {
